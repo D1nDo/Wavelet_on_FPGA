@@ -41,41 +41,23 @@
 #*****************************************************************************************
 
 # Check file required for this script exists
-proc checkRequiredFiles { origin_dir} {
+proc checkRequiredFiles { origin_dir } {
   set status true
-  set files [list \
- "[file normalize "$origin_dir/../Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/dds_sine.v"]"\
- "[file normalize "$origin_dir/../Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/sum.v"]"\
- "[file normalize "$origin_dir/../Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/white_noise.v"]"\
- "[file normalize "$origin_dir/../Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/delay.v"]"\
- "[file normalize "$origin_dir/../Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/combiner.v"]"\
- "[file normalize "$origin_dir/../Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/add_tlast.v"]"\
- "[file normalize "$origin_dir/../Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_decomposer.v"]"\
- "[file normalize "$origin_dir/../Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_recomposer.v"]"\
- "[file normalize "$origin_dir/../Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/hard_threshold.v"]"\
- "[file normalize "$origin_dir/../Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/utils_1/imports/synth_1/Db4_loop_wrapper.dcp"]"\
-  ]
+  set files [concat \
+    [glob -nocomplain "$origin_dir/src/hdl/*.v"] \
+    [list "$origin_dir/src/mem/lut_sin.mem"] ]
   foreach ifile $files {
     if { ![file isfile $ifile] } {
-      puts " Could not find local file $ifile "
+      puts " Could not find file $ifile "
       set status false
     }
   }
-
-  set files [list \
- "[file normalize "$origin_dir/../lut_sin.mem"]"\
-  ]
-  foreach ifile $files {
-    if { ![file isfile $ifile] } {
-      puts " Could not find remote file $ifile "
-      set status false
-    }
-  }
-
   return $status
 }
+
 # Set the reference directory for source file relative paths (by default the value is script directory path)
-set origin_dir "."
+set origin_dir [file normalize [file dirname [info script]]]
+
 
 # Use origin directory path location variable, if specified in the tcl shell
 if { [info exists ::origin_dir_loc] } {
@@ -138,11 +120,11 @@ if { $::argc > 0 } {
   }
 }
 
-# Set the directory path for the original project from where this script was exported
-set orig_proj_dir "[file normalize "$origin_dir/../Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet"]"
+set src_dir  "$origin_dir/src/hdl"
+set mem_dir  "$origin_dir/src/mem"
 
 # Check for paths and files needed for project creation
-set validate_required 0
+set validate_required 1
 if { $validate_required } {
   if { [checkRequiredFiles $origin_dir] } {
     puts "Tcl file $script_file is valid. All files required for project creation is accesable. "
@@ -192,37 +174,11 @@ if {[string equal [get_filesets -quiet sources_1] ""]} {
 
 # Set 'sources_1' fileset object
 set obj [get_filesets sources_1]
-set files [list \
- [file normalize "${origin_dir}/../lut_sin.mem"] \
-]
-add_files -norecurse -fileset $obj $files
+add_files -norecurse -fileset $obj [list "$mem_dir/lut_sin.mem"]
+add_files -norecurse -fileset $obj [glob "$src_dir/*.v"]
 
-# Import local files from the original project
-set files [list \
- [file normalize "${origin_dir}/../Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/dds_sine.v" ]\
- [file normalize "${origin_dir}/../Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/sum.v" ]\
- [file normalize "${origin_dir}/../Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/white_noise.v" ]\
- [file normalize "${origin_dir}/../Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/delay.v" ]\
- [file normalize "${origin_dir}/../Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/combiner.v" ]\
- [file normalize "${origin_dir}/../Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/add_tlast.v" ]\
- [file normalize "${origin_dir}/../Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_decomposer.v" ]\
- [file normalize "${origin_dir}/../Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_recomposer.v" ]\
- [file normalize "${origin_dir}/../Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/hard_threshold.v" ]\
-]
-set imported_files ""
-foreach f $files {
-  lappend imported_files [import_files -fileset sources_1 $f]
-}
-
-# Set 'sources_1' fileset file properties for remote files
-set file "$origin_dir/../lut_sin.mem"
-set file [file normalize $file]
-set file_obj [get_files -of_objects [get_filesets sources_1] [list "*$file"]]
+set file_obj [get_files -of_objects [get_filesets sources_1] [list "*lut_sin.mem"]]
 set_property -name "file_type" -value "Memory File" -objects $file_obj
-
-
-# Set 'sources_1' fileset file properties for local files
-# None
 
 # Set 'sources_1' fileset properties
 set obj [get_filesets sources_1]
@@ -259,76 +215,6 @@ set_property -name "top" -value "simulation_wrapper" -objects $obj
 set_property -name "top_auto_set" -value "0" -objects $obj
 set_property -name "top_lib" -value "xil_defaultlib" -objects $obj
 
-# Set 'utils_1' fileset object
-set obj [get_filesets utils_1]
-# Import local files from the original project
-set files [list \
- [file normalize "${origin_dir}/../Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/utils_1/imports/synth_1/Db4_loop_wrapper.dcp" ]\
-]
-set imported_files ""
-foreach f $files {
-  lappend imported_files [import_files -fileset utils_1 $f]
-}
-
-# Set 'utils_1' fileset file properties for remote files
-# None
-
-# Set 'utils_1' fileset file properties for local files
-set file "synth_1/Db4_loop_wrapper.dcp"
-set file_obj [get_files -of_objects [get_filesets utils_1] [list "*$file"]]
-set_property -name "netlist_only" -value "0" -objects $file_obj
-
-
-# Set 'utils_1' fileset properties
-set obj [get_filesets utils_1]
-
-
-# Adding sources referenced in BDs, if not already added
-if { [get_files [list dds_sine.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/dds_sine.v
-}
-if { [get_files [list Db4_decomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_decomposer.v
-}
-if { [get_files [list delay.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/delay.v
-}
-if { [get_files [list Db4_decomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_decomposer.v
-}
-if { [get_files [list Db4_decomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_decomposer.v
-}
-if { [get_files [list Db4_decomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_decomposer.v
-}
-if { [get_files [list Db4_recomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_recomposer.v
-}
-if { [get_files [list delay.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/delay.v
-}
-if { [get_files [list Db4_recomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_recomposer.v
-}
-if { [get_files [list delay.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/delay.v
-}
-if { [get_files [list Db4_recomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_recomposer.v
-}
-if { [get_files [list Db4_recomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_recomposer.v
-}
-if { [get_files [list Db4_decomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_decomposer.v
-}
-if { [get_files [list Db4_recomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_recomposer.v
-}
-if { [get_files [list delay.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/delay.v
-}
 
 
 # Proc to create BD simulation
@@ -805,144 +691,6 @@ cr_bd_simulation ""
 set_property REGISTERED_WITH_MANAGER "1" [get_files simulation.bd ] 
 set_property SYNTH_CHECKPOINT_MODE "Hierarchical" [get_files simulation.bd ] 
 
-if { [get_files [list Db4_decomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_decomposer.v
-}
-if { [get_files [list delay.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/delay.v
-}
-if { [get_files [list Db4_recomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_recomposer.v
-}
-if { [get_files [list delay.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/delay.v
-}
-if { [get_files [list Db4_decomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_decomposer.v
-}
-if { [get_files [list Db4_decomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_decomposer.v
-}
-if { [get_files [list Db4_recomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_recomposer.v
-}
-if { [get_files [list Db4_recomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_recomposer.v
-}
-if { [get_files [list hard_threshold.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/hard_threshold.v
-}
-if { [get_files [list hard_threshold.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/hard_threshold.v
-}
-if { [get_files [list hard_threshold.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/hard_threshold.v
-}
-if { [get_files [list Db4_decomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_decomposer.v
-}
-if { [get_files [list delay.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/delay.v
-}
-if { [get_files [list Db4_recomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_recomposer.v
-}
-if { [get_files [list Db4_decomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_decomposer.v
-}
-if { [get_files [list Db4_recomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_recomposer.v
-}
-if { [get_files [list hard_threshold.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/hard_threshold.v
-}
-if { [get_files [list hard_threshold.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/hard_threshold.v
-}
-if { [get_files [list Db4_decomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_decomposer.v
-}
-if { [get_files [list Db4_recomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_recomposer.v
-}
-if { [get_files [list hard_threshold.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/hard_threshold.v
-}
-if { [get_files [list Db4_decomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_decomposer.v
-}
-if { [get_files [list delay.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/delay.v
-}
-if { [get_files [list Db4_decomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_decomposer.v
-}
-if { [get_files [list Db4_decomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_decomposer.v
-}
-if { [get_files [list Db4_decomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_decomposer.v
-}
-if { [get_files [list Db4_recomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_recomposer.v
-}
-if { [get_files [list delay.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/delay.v
-}
-if { [get_files [list Db4_recomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_recomposer.v
-}
-if { [get_files [list delay.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/delay.v
-}
-if { [get_files [list Db4_recomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_recomposer.v
-}
-if { [get_files [list Db4_recomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_recomposer.v
-}
-if { [get_files [list Db4_decomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_decomposer.v
-}
-if { [get_files [list delay.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/delay.v
-}
-if { [get_files [list Db4_decomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_decomposer.v
-}
-if { [get_files [list Db4_decomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_decomposer.v
-}
-if { [get_files [list Db4_decomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_decomposer.v
-}
-if { [get_files [list Db4_recomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_recomposer.v
-}
-if { [get_files [list delay.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/delay.v
-}
-if { [get_files [list Db4_recomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_recomposer.v
-}
-if { [get_files [list delay.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/delay.v
-}
-if { [get_files [list Db4_recomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_recomposer.v
-}
-if { [get_files [list Db4_recomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_recomposer.v
-}
-if { [get_files [list Db4_decomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_decomposer.v
-}
-if { [get_files [list Db4_recomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_recomposer.v
-}
-if { [get_files [list delay.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/delay.v
-}
 
 
 # Proc to create BD all_levels_blocks
@@ -2175,17 +1923,6 @@ cr_bd_all_levels_blocks ""
 set_property REGISTERED_WITH_MANAGER "1" [get_files all_levels_blocks.bd ] 
 set_property SYNTH_CHECKPOINT_MODE "Hierarchical" [get_files all_levels_blocks.bd ] 
 
-if { [get_files [list Db4_decomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_decomposer.v
-}
-if { [get_files [list Db4_recomposer.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/Db4_recomposer.v
-}
-if { [get_files [list hard_threshold.v]] == "" } {
-  import_files -quiet -fileset sources_1 C:/Users/MNS/Desktop/Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.srcs/sources_1/new/hard_threshold.v
-}
-
-
 # Proc to create BD Db4_loop
 proc cr_bd_Db4_loop { parentCell } {
 # The design that will be created by this Tcl proc contains the following 
@@ -2448,19 +2185,11 @@ set_property REGISTERED_WITH_MANAGER "1" [get_files Db4_loop.bd ]
 set_property SYNTH_CHECKPOINT_MODE "Hierarchical" [get_files Db4_loop.bd ] 
 
 #call make_wrapper to create wrapper files
-if { [get_property IS_LOCKED [ get_files -norecurse [list simulation.bd]] ] == 1  } {
-  import_files -fileset sources_1 [file normalize "${origin_dir}/../Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.gen/sources_1/bd/simulation/hdl/simulation_wrapper.v" ]
-} else {
-  set wrapper_path [make_wrapper -fileset sources_1 -files [ get_files -norecurse [list simulation.bd]] -top]
-  add_files -norecurse -fileset sources_1 $wrapper_path
-}
+set wrapper_path [make_wrapper -fileset sources_1 -files [get_files -norecurse simulation.bd] -top]
+add_files -norecurse -fileset sources_1 $wrapper_path
 
-if { [get_property IS_LOCKED [ get_files -norecurse [list Db4_loop.bd]] ] == 1  } {
-  import_files -fileset sources_1 [file normalize "${origin_dir}/../Vivado_Vitis_Projects_2025/FPGA_FOG/Db4_wavelet/Db4_wavelet.gen/sources_1/bd/Db4_loop/hdl/Db4_loop_wrapper.v" ]
-} else {
-  set wrapper_path [make_wrapper -fileset sources_1 -files [ get_files -norecurse [list Db4_loop.bd]] -top]
-  add_files -norecurse -fileset sources_1 $wrapper_path
-}
+set wrapper_path [make_wrapper -fileset sources_1 -files [get_files -norecurse Db4_loop.bd] -top]
+add_files -norecurse -fileset sources_1 $wrapper_path
 
 
 set idrFlowPropertiesConstraints ""
@@ -2490,8 +2219,6 @@ if { $obj != "" } {
 }
 set obj [get_runs synth_1]
 set_property -name "part" -value "xc7z020clg400-1" -objects $obj
-set_property -name "incremental_checkpoint" -value "$proj_dir/${_xil_proj_name_}.srcs/utils_1/imports/synth_1/Db4_loop_wrapper.dcp" -objects $obj
-set_property -name "auto_incremental_checkpoint" -value "1" -objects $obj
 set_property -name "strategy" -value "Vivado Synthesis Defaults" -objects $obj
 
 # set the current synth run
