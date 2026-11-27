@@ -209,7 +209,7 @@ The script automatically:
 
 - creates the Vivado project
 - imports all RTL sources from `src/hdl`
-- loads block designs from `src/bd`
+- recreates the block designs using the Tcl commands contained in the script
 - configures the project for synthesis and implementation
 
 
